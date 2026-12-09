@@ -402,6 +402,9 @@ button {
   min-width: 0;
 }
 .strip-item.on { opacity: 1; }
+.strip-item.locked { opacity: .42; border-style: dashed; background: transparent; }
+.strip-item.locked .sn { color: var(--ink2); }
+.strip-item.locked .st { font-variant-numeric: tabular-nums; }
 .strip-item .se { font-size: 13px; line-height: 1.1; }
 .strip-item .sn { font-size: 11px; font-weight: 700; color: var(--ink); }
 .strip-item .st { font-size: 9.5px; color: var(--ink2); }
@@ -704,6 +707,7 @@ button {
 .fb-step.up { background: var(--green-soft); color: var(--green); }
 .fb-step.down { background: var(--accent-soft); color: var(--accent); }
 .fb-step.keep { background: var(--paper2); color: var(--ink2); }
+.fb-step.open { background: var(--gold-soft); color: var(--ink); font-weight: 700; }
 
 .why { margin-bottom: 2px; }
 .why h4 {
@@ -864,6 +868,10 @@ button {
 .pcard.weak .pc-advice { color: var(--accent); font-weight: 700; }
 .pcard.strong .pc-advice { color: var(--green); font-weight: 700; }
 .pcard.idle .pc-advice { color: var(--ink2); }
+.pcard.locked { opacity: .62; border-left-color: var(--line2); }
+.pcard.locked .pc-advice { color: var(--ink2); }
+.bar-row.locked { opacity: .6; }
+.bar-row.locked .bar-track i { background: var(--line2); }
 
 .review { display: grid; gap: 8px; }
 .rev-item {

@@ -81,12 +81,14 @@
       var prog = E.pillarProgress(p.id);
       var rate = prog.stats.rate;
       var pct = rate === null ? 0 : Math.round(rate * 100);
-      h += '<div class="bar-row p-' + p.id + '">' +
-        '<span class="bar-ico">' + p.emoji + '</span>' +
+      /* a domain with no record yet is shown as waiting until its grade */
+      var waiting = prog.stats.a === 0 && p.minTier > state.tier;
+      h += '<div class="bar-row p-' + p.id + (waiting ? ' locked' : '') + '">' +
+        '<span class="bar-ico">' + (waiting ? '🔒' : p.emoji) + '</span>' +
         '<span class="bar-name">' + p.name + '</span>' +
-        '<span class="bar-tier">' + TIER[prog.bestTier] + '</span>' +
+        '<span class="bar-tier">' + (waiting ? TIER[p.minTier] + '부터' : TIER[prog.bestTier]) + '</span>' +
         '<span class="bar-track"><i style="width:' + (pct || 2) + '%"></i></span>' +
-        '<span class="bar-pct">' + (rate === null ? '–' : pct + '%') + '</span>' +
+        '<span class="bar-pct">' + (waiting ? '–' : (rate === null ? '–' : pct + '%')) + '</span>' +
         '</div>';
     });
     h += '</div>';
@@ -170,10 +172,13 @@
     var h = '';
     PILLARS.forEach(function (p) {
       var prog = E.pillarProgress(p.id);
-      h += '<div class="strip-item p-' + p.id + (p.id === cur ? ' on' : '') + '">' +
-        '<span class="se">' + p.emoji + '</span>' +
+      var active = prog.active;
+      var tierTxt = active ? TIER[prog.tier] : TIER[prog.minTier] + '부터';
+      h += '<div class="strip-item p-' + p.id + (active ? '' : ' locked') + (p.id === cur ? ' on' : '') + '"' +
+        ' aria-label="' + p.short + ' ' + (active ? TIER[prog.tier] : TIER[prog.minTier] + '부터 열려요') + '">' +
+        '<span class="se">' + (active ? p.emoji : '🔒') + '</span>' +
         '<span class="sn">' + p.short + '</span>' +
-        '<span class="st">' + TIER[prog.tier] + '</span></div>';
+        '<span class="st">' + tierTxt + '</span></div>';
     });
     $('pillar-strip').innerHTML = h;
   }
@@ -313,6 +318,14 @@
       '<div class="fb-line"><span>정답</span><b class="ans">' + esc(res.expected) + (pr.unit ? ' ' + esc(pr.unit) : '') + '</b></div>' +
       '</div>';
 
+    if (res.opened && res.opened.length) {
+      var openedNames = res.opened.map(function (id) {
+        var pm = PILLARS.filter(function (x) { return x.id === id; })[0];
+        return pm ? pm.short : '';
+      }).join(' · ');
+      h += '<div class="fb-step up open">🔓 ' + esc(openedNames) + ' 영역이 열렸어요! 이제 문제에 섞여 나와요.</div>';
+      renderPillarStrip(E.play.current.pillar);
+    }
     if (pr.figDone) h += '<div class="fb-fig">' + pr.figDone + '<div class="fb-fig-cap">완성된 그림</div></div>';
     if (!ok && res.msg) h += '<div class="fb-note">' + esc(res.msg) + '</div>';
 
@@ -391,14 +404,15 @@
       var s = sum.byPillar[p.id];
       var pr = s.rate === null ? '–' : Math.round(s.rate * 100) + '%';
       var advice, tone;
-      if (s.a === 0) { advice = '이번엔 만나지 못했어요 · ' + s.concept + '부터'; tone = 'idle'; }
+      if (s.a === 0 && !s.active) { advice = TIER[s.minTier] + '부터 열려요 · 지금은 ' + TIER[sum.startTier] + ' 문제만 풀어요'; tone = 'idle'; }
+      else if (s.a === 0) { advice = '이번엔 만나지 못했어요 · ' + s.concept + '부터'; tone = 'idle'; }
       else if (s.rate < 0.5) { advice = '기초부터 다시: ' + s.concept; tone = 'weak'; }
       else if (s.rate < 0.8) { advice = '한 번 더 연습: ' + s.concept; tone = 'mid'; }
       else { advice = '다음 단계로: ' + s.bestConcept; tone = 'strong'; }
-      b += '<div class="pcard p-' + p.id + ' ' + tone + '">' +
-        '<div class="pc-top"><span class="pc-ico">' + p.emoji + '</span><span class="pc-name">' + p.name + '</span><span class="pc-rate">' + pr + '</span></div>' +
+      b += '<div class="pcard p-' + p.id + ' ' + tone + (s.active ? '' : ' locked') + '">' +
+        '<div class="pc-top"><span class="pc-ico">' + (s.active ? p.emoji : '🔒') + '</span><span class="pc-name">' + p.name + '</span><span class="pc-rate">' + pr + '</span></div>' +
         '<div class="pc-bar"><i style="width:' + (s.rate === null ? 2 : Math.max(3, s.rate * 100)) + '%"></i></div>' +
-        '<div class="pc-meta">' + s.c + ' / ' + s.a + ' 문제 · 도달 ' + TIER[s.tier] + '</div>' +
+        '<div class="pc-meta">' + s.c + ' / ' + s.a + ' 문제 · ' + (s.active ? '도달 ' + TIER[s.tier] : TIER[s.minTier] + '부터') + '</div>' +
         '<div class="pc-advice">' + esc(advice) + '</div>' +
         '</div>';
     });

@@ -3,12 +3,16 @@
   'use strict';
   var R = g.MQ_R;
 
+  /* minTier = the grade at which a domain first opens. A student whose
+     reached tier is below it must not meet that domain's questions. */
   var PILLARS = [
-    { id: 'number', name: '수와 연산', short: '연산', emoji: '🔢' },
-    { id: 'fraction', name: '분수·소수·비율', short: '분수', emoji: '🍕' },
-    { id: 'shape', name: '도형·측정', short: '도형', emoji: '📐' },
-    { id: 'graph', name: '그래프·함수', short: '그래프', emoji: '📈' }
+    { id: 'number', name: '수와 연산', short: '연산', emoji: '🔢', minTier: 1 },
+    { id: 'fraction', name: '분수·소수·비율', short: '분수', emoji: '🍕', minTier: 3 },
+    { id: 'shape', name: '도형·측정', short: '도형', emoji: '📐', minTier: 2 },
+    { id: 'graph', name: '그래프·함수', short: '그래프', emoji: '📈', minTier: 2 }
   ];
+  var PILLAR_MIN = {};
+  PILLARS.forEach(function (p) { PILLAR_MIN[p.id] = p.minTier; });
 
   var LADDER = {
     number: ['n-make10', 'n-addsub20', 'n-carry', 'n-borrow', 'n-multgroup', 'n-multarray',
@@ -29,7 +33,8 @@
     statA: function (id) { return 'mq/stat/' + id + '/a'; },
     statC: function (id) { return 'mq/stat/' + id + '/c'; },
     sess: function (ts) { return 'mq/sess/' + ts; },
-    pref: 'mq/pref/tier'
+    pref: 'mq/pref/tier',
+    open: 'mq/open/tier'
   };
 
   function Engine(opts) {
@@ -49,11 +54,15 @@
     });
     this.play = null;
     this.pendingPillar = null;
+    /* the grade the student has reached: domains open as it rises */
+    this.openTier = 1;
+    this.weakPillars = {};
   }
 
   Engine.PILLARS = PILLARS;
   Engine.LADDER = LADDER;
   Engine.TIER_LABEL = TIER_LABEL;
+  Engine.PILLAR_MIN = PILLAR_MIN;
 
   Engine.prototype.get = function (k) {
     try { return this.store.getItem(k); } catch (e) { return null; }
@@ -89,6 +98,12 @@
       self.pstate[p.id].diff = 0;
       self.pstate[p.id].streak = 0;
     });
+    var o = parseInt(this.get(K.open), 10);
+    if (isNaN(o) || o < 1) o = this.savedTier();
+    if (isNaN(o) || o < 1) o = 3;
+    this.openTier = Math.max(1, Math.min(7, o));
+    this.weakPillars = {};
+    this.syncOpenTier();
   };
   Engine.prototype.saveLevels = function () {
     var self = this;
@@ -101,13 +116,59 @@
   };
   Engine.prototype.setStartTier = function (tier) {
     var self = this;
+    this.openTier = Math.max(1, Math.min(7, tier));
+    this.weakPillars = {};
     PILLARS.forEach(function (p) {
-      self.pstate[p.id].pos = self.firstOfTier(p.id, tier);
+      /* a domain that opens later is parked on its own first concept,
+         but it stays out of the rotation until openTier reaches it */
+      self.pstate[p.id].pos = self.firstOfTier(p.id, Math.max(tier, p.minTier));
       self.pstate[p.id].diff = Math.max(0, Math.min(2, tier - 3 >= 0 ? 1 : 0));
       self.pstate[p.id].streak = 0;
     });
     this.set(K.pref, tier);
+    this.set(K.open, this.openTier);
     this.saveLevels();
+  };
+
+  /* ---------- grade gating ---------- */
+  Engine.prototype.minTierOf = function (p) {
+    return PILLAR_MIN[p] || 1;
+  };
+  Engine.prototype.isActive = function (p) {
+    return this.openTier >= this.minTierOf(p) || !!(this.weakPillars && this.weakPillars[p]);
+  };
+  Engine.prototype.activePillars = function () {
+    var self = this;
+    return PILLARS.filter(function (p) { return self.isActive(p.id); });
+  };
+  Engine.prototype.pillarTier = function (p) {
+    var l = this.ladderOf(p);
+    if (!l.length) return this.openTier;
+    var i = Math.max(0, Math.min(l.length - 1, this.pstate[p].pos));
+    return l[i].tier;
+  };
+  /* raise the reached tier; returns the pillar ids that just opened */
+  Engine.prototype.raiseOpenTier = function (tier) {
+    var before = this.openTier, opened = [];
+    if (!(tier > before)) return opened;
+    this.openTier = Math.max(1, Math.min(7, tier));
+    PILLARS.forEach(function (p) {
+      if (p.minTier > before && p.minTier <= this.openTier) opened.push(p.id);
+    }, this);
+    this.set(K.open, this.openTier);
+    return opened;
+  };
+  /* a resumed student keeps what their saved levels already reached */
+  Engine.prototype.syncOpenTier = function () {
+    var self = this, changed = true;
+    while (changed) {
+      changed = false;
+      PILLARS.forEach(function (p) {
+        if (p.minTier > self.openTier) return;
+        var t = self.pillarTier(p.id);
+        if (t > self.openTier) { self.openTier = Math.min(7, t); changed = true; }
+      });
+    }
   };
   Engine.prototype.savedTier = function () {
     var v = parseInt(this.get(K.pref), 10);
@@ -142,6 +203,7 @@
     return {
       pos: st.pos, tier: con ? con.tier : 3, concept: con ? con.name : '',
       bestPos: best, bestTier: bcon ? bcon.tier : 3, bestConcept: bcon ? bcon.name : '',
+      minTier: this.minTierOf(p), active: this.isActive(p), openTier: this.openTier,
       stats: this.pillarStats(p)
     };
   };
@@ -170,6 +232,7 @@
     var plan = this.weakPlan();
     if (!plan.length) return false;
     var self = this;
+    this.weakPillars = {};
     plan.forEach(function (w) {
       var l = self.ladderOf(w.pillar);
       var idx = 0;
@@ -181,6 +244,8 @@
       self.pstate[w.pillar].pos = Math.max(0, Math.min(idx, l.length - 1));
       self.pstate[w.pillar].diff = 0;
       self.pstate[w.pillar].streak = 0;
+      /* a recorded weakness is practice material whatever the grade */
+      self.weakPillars[w.pillar] = 1;
     });
     this.saveLevels();
     this.pendingPillar = plan[0].pillar;
@@ -191,6 +256,7 @@
   Engine.prototype.start = function (tier, now) {
     if (now === undefined || now === null) now = Date.now();
     var self = this;
+    if (!this.openTier || tier > this.openTier) this.openTier = Math.max(1, Math.min(7, tier || this.openTier || 3));
     this.play = {
       startTs: now, pauseTotal: 0, paused: false, pausedAt: 0,
       solved: 0, correct: 0, items: [], forcePillar: null, current: null,
@@ -205,7 +271,8 @@
 
   Engine.prototype.pickPillar = function () {
     var self = this;
-    var ids = PILLARS.map(function (p) { return p.id; });
+    var ids = this.activePillars().map(function (p) { return p.id; });
+    if (!ids.length) ids = [PILLARS[0].id];
     ids.sort(function (a, b) {
       var aa = self.play.byPillar[a].a, ba = self.play.byPillar[b].a;
       if (aa !== ba) return aa - ba;
@@ -220,7 +287,8 @@
 
   Engine.prototype.next = function () {
     if (!this.play) return null;
-    var pillar = this.play.forcePillar || this.pickPillar();
+    var forced = this.play.forcePillar;
+    var pillar = (forced && this.isActive(forced)) ? forced : this.pickPillar();
     this.play.forcePillar = null;
     var st = this.pstate[pillar];
     var ladder = this.ladderOf(pillar);
@@ -258,7 +326,7 @@
     var st = this.pstate[pr.pillar];
     var ladder = this.ladderOf(pr.pillar);
     var before = st.pos;
-    var res = { ok: ok, expected: pr.answer, given: opts.skipped ? '' : given, skipped: !!opts.skipped, before: before, up: false, down: false, msg: msg };
+    var res = { ok: ok, expected: pr.answer, given: opts.skipped ? '' : given, skipped: !!opts.skipped, before: before, up: false, down: false, msg: msg, opened: [] };
 
     this.play.solved++;
     this.play.byPillar[pr.pillar].a++;
@@ -272,6 +340,7 @@
         st.pos++; st.streak = 0; res.up = true;
         res.upTo = ladder[st.pos].name;
         res.upTier = ladder[st.pos].tier;
+        res.opened = this.raiseOpenTier(ladder[st.pos].tier);
       }
     } else {
       st.streak = 0;
@@ -337,6 +406,7 @@
         a: s.a, c: s.c, rate: s.a ? s.c / s.a : null,
         tier: prog.tier, concept: prog.concept,
         bestTier: prog.bestTier, bestConcept: prog.bestConcept,
+        minTier: prog.minTier, active: prog.active, practiced: prog.stats.a > 0,
         lifetime: prog.stats
       };
     });
@@ -346,6 +416,7 @@
     });
     if (!reached) {
       PILLARS.forEach(function (pl) {
+        if (!byPillar[pl.id].active) return;
         var t = byPillar[pl.id].tier;
         if (t > reached) { reached = t; reachedName = byPillar[pl.id].concept || ''; }
       });
