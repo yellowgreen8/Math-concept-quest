@@ -279,7 +279,7 @@
   C.push({
     id: 'n-multgroup', pillar: 'number', tier: 2, name: '곱셈의 뜻(묶어 세기)',
     make: function (rng, diff) {
-      var per = ri(rng, 2, diff >= 1 ? 9 : 5), n = ri(rng, 2, diff >= 2 ? 9 : 4);
+      var per = ri(rng, 2, diff >= 1 ? 9 : 6), n = ri(rng, 2, diff >= 2 ? 9 : 5);
       var gi = pick(rng, GROUP_ITEMS);
       var sum = [];
       for (var i = 0; i < n; i++) sum.push(per);
@@ -322,7 +322,7 @@
   C.push({
     id: 'n-divshare', pillar: 'number', tier: 3, name: '똑같이 나누기',
     make: function (rng, diff) {
-      var plates = ri(rng, 2, diff >= 2 ? 5 : 4), per = ri(rng, 2, diff >= 1 ? 7 : 5);
+      var plates = ri(rng, 2, 5), per = ri(rng, 2, diff >= 1 ? 7 : 6);
       var total = plates * per;
       var si = pick(rng, SHARE_ITEMS);
       return {

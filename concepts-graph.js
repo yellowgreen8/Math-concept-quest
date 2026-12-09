@@ -265,8 +265,8 @@
   C.push({
     id: 'g-proportion', pillar: 'graph', tier: 6, name: '정비례',
     make: function (rng, diff) {
-      var a = ri(rng, 2, 4);
-      var ask = ri(rng, 4, 7);
+      var a = ri(rng, 2, 5);
+      var ask = ri(rng, 3, 8);
       var k = Math.min(7, Math.floor(8 / a));
       /* reference points are given, with dashed x / y projection lines, so the
          graph itself shows which coordinate is x and which is y */
