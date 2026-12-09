@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>수학 개념 퀘스트</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= HOME ================= -->
+  <section class="screen on" id="screen-home">
+    <header class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="3" y="3" width="42" height="42" rx="11" class="logo-paper"/>
+        <path d="M3 15h42M3 27h42M3 39h42M15 3v42M27 3v42M39 3v42" class="logo-grid"/>
+        <path d="M13 33L21 21l7 7 9-13" class="logo-stroke"/>
+        <circle cx="21" cy="21" r="2.6" class="logo-dot"/>
+        <circle cx="28" cy="28" r="2.6" class="logo-dot"/>
+      </svg>
+      <div class="brand-txt">
+        <h1>수학 개념 퀘스트</h1>
+        <p>초1부터 중1 함수 기초까지 · 20분 적응형 탐험</p>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <section class="sheet start">
+        <div class="sheet-tab">출발점</div>
+        <h2 class="sheet-title">어디서부터 시작할까요?</h2>
+        <div class="chips" id="tier-chips"></div>
+        <p class="hint" id="tier-hint"></p>
+        <button class="btn primary" id="btn-start">20분 탐험 시작</button>
+        <button class="btn ghost" id="btn-weak" hidden></button>
+      </section>
+
+      <section class="sheet" id="home-record">
+        <div class="sheet-tab alt">내 기록</div>
+        <h2 class="sheet-title">지금까지의 발자국</h2>
+        <div class="home-stats" id="home-stats"></div>
+        <div class="home-history" id="home-history"></div>
+      </section>
+
+      <section class="howto">
+        <h3>이렇게 진행돼요</h3>
+        <ul>
+          <li><b>맞히면</b> 같은 영역의 다음 개념으로 한 단계 올라가요.</li>
+          <li><b>틀리거나 모르겠어요</b>를 누르면 그림으로 된 더 쉬운 문제로 내려와 기초를 다시 쌓아요.</li>
+          <li>20분이 끝나면 <b>영역별 강·약점 리포트</b>와 오답 노트를 보여 줘요.</li>
+        </ul>
+      </section>
+    </main>
+  </section>
+
+  <!-- ================= PLAY ================= -->
+  <section class="screen" id="screen-play">
+    <div class="play-top">
+      <button class="icon-btn" id="btn-pause" aria-label="잠시 멈춤">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
+      </button>
+      <div class="timer-wrap">
+        <div class="ruler" id="ruler"><div class="ruler-fill" id="ruler-fill"></div><div class="ruler-ticks" aria-hidden="true"></div></div>
+        <div class="clock" id="clock">20:00</div>
+      </div>
+      <button class="mini-btn" id="btn-finish">결과 보기</button>
+    </div>
+
+    <div class="strip" id="pillar-strip"></div>
+
+    <main class="play-main">
+      <div class="qhead">
+        <span class="badge" id="q-badge">초3 · 수와 연산</span>
+        <span class="qcount" id="q-count"></span>
+      </div>
+      <h2 class="qtext" id="q-text"></h2>
+      <div class="problem-body">
+        <div class="figwrap" id="q-fig"></div>
+        <div class="answer-area" id="q-answer"></div>
+      </div>
+      <button class="dontknow" id="btn-dontknow">모르겠어요</button>
+      <div class="ladder" id="ladder"></div>
+    </main>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <div class="sheetwrap" id="feedback" hidden>
+      <div class="fb" id="fb-body"></div>
+    </div>
+
+    <div class="overlay" id="pause-overlay" hidden>
+      <div class="pause-card">
+        <div class="pause-ico">☕</div>
+        <h3>잠시 쉬는 중</h3>
+        <p>남은 시간은 멈춰 있어요.</p>
+        <button class="btn primary" id="btn-resume">계속하기</button>
+        <button class="btn ghost small" id="btn-quit">그만하고 결과 보기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section class="screen" id="screen-result">
+    <div class="result-head" id="result-head"></div>
+    <main class="result-main" id="result-main"></main>
+  </section>
+
+</div>
+
+<script src="lib.js"></script>
+<script src="figs.js"></script>
+<script src="interact.js"></script>
+<script src="concepts-number.js"></script>
+<script src="concepts-fraction.js"></script>
+<script src="concepts-shape.js"></script>
+<script src="concepts-graph.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
