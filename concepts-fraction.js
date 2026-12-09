@@ -12,6 +12,7 @@
       var correct = shade + '/' + parts;
       var pr = {
         q: '아래 ' + (pizza ? '피자' : '띠') + '는 똑같이 ' + parts + '조각으로 나뉘어 있어요. ' + correct + '만큼 직접 색칠해 보세요.',
+        sig: R.sig('f-meaning', [pizza ? 'pizza' : 'bar', parts, shade]),
         fig: pizza ? F.pizza(parts, 0) : F.fracBar(parts, 0),
         figDone: pizza ? F.pizza(parts, shade) : F.fracBar(parts, shade),
         mode: 'touch', answer: correct,
@@ -36,6 +37,7 @@
       var correct = '' + whole + '와 ' + n + '/' + d;
       return {
         q: '가분수 ' + imp + '/' + d + ', 대분수로 나타내면?',
+        sig: R.sig('f-types', [imp, d]),
         fig: F.unitStrip(imp, '1/' + d + '이 ' + imp + '개'),
         figDone: F.labeledBars((function () {
           var bars = [];
@@ -64,6 +66,7 @@
       var correct = a > b ? '>' : '<';
       var pr = {
         q: '두 띠를 각각 ' + a + '/' + d + ', ' + b + '/' + d + '만큼 색칠하고, 알맞은 비교 기호를 골라 보세요.',
+        sig: R.sig('f-compare-same', [a, d, b]),
         fig: F.cmpBars([{ parts: d, shade: 0, label: a + '/' + d }, { parts: d, shade: 0, label: b + '/' + d, cls: 's2', empty: 's2e' }], '?'),
         figDone: F.cmpBars([{ parts: d, shade: a, label: a + '/' + d }, { parts: d, shade: b, label: b + '/' + d, cls: 's2', empty: 's2e' }], correct),
         mode: 'touch', answer: correct,
@@ -94,6 +97,7 @@
       if (s[1] !== 1 && rng() < 0.5) {
         var pm = {
           q: n + '/' + d + '와 크기가 같은 분수를, 아래 ' + s[1] + '조각 띠에 직접 색칠해 보세요.',
+          sig: R.sig('f-equiv', ['touch', n, d]),
           fig: F.labeledBars([{ parts: d, shade: n, label: n + '/' + d },
             { parts: s[1], shade: 0, label: '?', cls: 's2', empty: 's2e' }]),
           figDone: F.labeledBars([{ parts: d, shade: n, label: n + '/' + d },
@@ -113,6 +117,7 @@
       }
       return {
         q: n + '/' + d + ', 기약분수로 나타내면?',
+        sig: R.sig('f-equiv', ['choice', n, d]),
         fig: F.labeledBars([{ parts: d, shade: n, label: n + '/' + d }]),
         figDone: F.labeledBars([{ parts: d, shade: n, label: n + '/' + d }, { parts: s[1], shade: s[0], label: correct, cls: 's2', empty: 's2e' }]),
         mode: 'choice', answer: correct,
@@ -140,6 +145,7 @@
       var correct = v1 > v2 ? '>' : '<';
       var pr = {
         q: '두 띠를 각각 ' + n1 + '/' + d1 + ', ' + n2 + '/' + d2 + '만큼 색칠하고, 어느 쪽이 더 큰지 기호를 골라 보세요.',
+        sig: R.sig('f-common', [n1, d1, n2, d2]),
         fig: F.cmpBars([{ parts: d1, shade: 0, label: n1 + '/' + d1 }, { parts: d2, shade: 0, label: n2 + '/' + d2, cls: 's2', empty: 's2e' }], '?'),
         figDone: F.cmpBars([{ parts: d1, shade: n1, label: n1 + '/' + d1 }, { parts: d2, shade: n2, label: n2 + '/' + d2, cls: 's2', empty: 's2e' }], correct),
         mode: 'touch', answer: correct,
@@ -170,6 +176,7 @@
       if (roll < 0.5) {
         var pm = {
           q: '모눈종이 100칸에 소수 ' + dec + '만큼 직접 색칠해 보세요.',
+          sig: R.sig('f-dec-place', ['paint', dec]),
           fig: F.hundred(0),
           figDone: F.hundred(n),
           mode: 'touch', answer: n + '칸',
@@ -187,6 +194,7 @@
       if (roll < 0.78) {
         return {
           q: '100칸 중 ' + n + '칸을 색칠했어요. 색칠한 부분을 소수로 나타내면?',
+          sig: R.sig('f-dec-place', ['read', dec]),
           fig: F.hundred(n),
           mode: 'input', answer: dec, unit: '',
           why: {
@@ -198,6 +206,7 @@
       var correct = n + '/100';
       return {
         q: '소수 ' + dec + ', 분수로 나타내면?',
+        sig: R.sig('f-dec-place', ['fraction', dec]),
         fig: F.hundred(0),
         figDone: F.hundred(n),
         mode: 'choice', answer: correct,
@@ -230,6 +239,7 @@
       };
       return {
         q: n1 + '/' + d1 + ' + ' + n2 + '/' + d2 + ' 의 값은 얼마일까요?',
+        sig: R.sig('f-addsub', [n1, d1, n2, d2]),
         fig: F.labeledBars([{ parts: d1, shade: n1, label: n1 + '/' + d1 },
           { parts: d2, shade: n2, label: n2 + '/' + d2, cls: 's2', empty: 's2e' }]),
         figDone: sumFig(),
@@ -253,6 +263,7 @@
         var r = Math.round((a + b) * 10) / 10;
         return {
           q: a.toFixed(1) + ' + ' + b.toFixed(1) + ' 의 값은 얼마일까요?',
+          sig: R.sig('f-dec-addsub', ['add', a.toFixed(1), b.toFixed(1)]),
           fig: F.table(['', '일', '소수 첫째'], [['' + a.toFixed(1), String(Math.floor(a)), String(Math.round(a * 10 % 10))], ['' + b.toFixed(1), String(Math.floor(b)), String(Math.round(b * 10 % 10))]], { cls: 'num' }),
           mode: 'input', answer: r.toFixed(1), unit: '',
           why: {
@@ -266,6 +277,7 @@
       var r2v = Math.round((a - b) * 10) / 10;
       return {
         q: a.toFixed(1) + ' - ' + b.toFixed(1) + ' 의 값은 얼마일까요?',
+        sig: R.sig('f-dec-addsub', ['sub', a.toFixed(1), b.toFixed(1)]),
         fig: F.table(['', '일', '소수 첫째'], [['' + a.toFixed(1), String(Math.floor(a)), String(Math.round(a * 10 % 10))], ['' + b.toFixed(1), String(Math.floor(b)), String(Math.round(b * 10 % 10))]], { cls: 'num' }),
         mode: 'input', answer: r2v.toFixed(1), unit: '',
         why: {
@@ -284,6 +296,7 @@
       var correct = s[1] === 1 ? String(s[0]) : s[0] + '/' + s[1];
       return {
         q: a + '/' + b + ' × ' + c + '/' + d + ' 의 값은? (가로 ' + b + '칸, 세로 ' + d + '칸인 종이를 떠올려 보세요)',
+        sig: R.sig('f-mul', [a, b, c, d]),
         fig: F.areaModel(b, d, 0, 0),
         figDone: F.areaModel(b, d, a, c),
         mode: 'choice', answer: correct,
@@ -307,6 +320,7 @@
       var correct = s[1] === 1 ? String(s[0]) : s[0] + '/' + s[1];
       return {
         q: a + '/' + b + ' ÷ ' + c + '/' + d + ' 의 값은?',
+        sig: R.sig('f-div', [a, b, c, d]),
         fig: '<div class="expr expr-stack"><span>' + a + '/' + b + '</span><span class="op">÷</span><span>' + c + '/' + d + '</span></div>',
         figDone: '<div class="expr expr-stack"><span class="hl">' + a + '/' + b + '</span><span class="op">×</span><span class="hl">' + d + '/' + c + '</span></div><div class="expr-note">나누는 수의 분모와 분자를 바꿔 곱해요</div>',
         mode: 'choice', answer: correct,
@@ -331,6 +345,7 @@
         var ans = '0.' + (prod < 10 ? '0' + prod : prod);
         return {
           q: '0.' + t1 + ' × 0.' + t2 + ' 의 값은?',
+          sig: R.sig('f-dec-muldiv', ['mul', t1, t2]),
           fig: F.hundred(0),
           figDone: F.hundred(prod),
           mode: 'input', answer: ans, unit: '',
@@ -345,6 +360,7 @@
       var b = ri(rng, 2, 6), k = ri(rng, 2, 9), a = b * k;
       return {
         q: (a / 10).toFixed(1) + ' ÷ ' + b + ' 의 값은?',
+        sig: R.sig('f-dec-muldiv', ['div', a, b]),
         fig: '<div class="expr"><span>' + (a / 10).toFixed(1) + '</span><span class="op">÷</span><span class="hl">' + b + '</span></div>',
         mode: 'input', answer: '0.' + k, unit: '',
         why: {
@@ -364,6 +380,7 @@
       var correct = s[0] + ' : ' + s[1];
       return {
         q: '사탕 ' + a + '개와 초콜릿 ' + b + '개가 있어요. 사탕 수에 대한 초콜릿 수의 비를 가장 간단한 자연수의 비로 나타내면?',
+        sig: R.sig('f-ratio', [a, b]),
         fig: F.svg(300, 100, (function () {
           var i, s2 = '', rowA = Math.ceil(a / 10), rowB = Math.ceil(b / 10);
           for (i = 0; i < a; i++) s2 += F.circ(70 + (i % 10) * 14, 18 + Math.floor(i / 10) * 14, 4.6, 'f1');
@@ -393,6 +410,7 @@
       if (roll < 0.4) {
         var pm = {
           q: '모눈종이 100칸에 ' + pct + '%만큼 직접 색칠해 보세요.',
+          sig: R.sig('f-percent', ['paint', pct]),
           fig: F.hundred(0),
           figDone: F.hundred(pct),
           mode: 'touch', answer: pct + '칸',
@@ -411,6 +429,7 @@
         var val = base * pct / 100;
         return {
           q: base + '의 ' + pct + '%는 얼마일까요?',
+          sig: R.sig('f-percent', ['value', base, pct]),
           fig: F.hundred(pct),
           mode: 'input', answer: String(val), unit: '',
           why: {
@@ -423,6 +442,7 @@
       var correct = co[1] === 1 ? String(co[0]) : co[0] + '/' + co[1];
       return {
         q: pct + '%를 기약분수로 나타내면?',
+        sig: R.sig('f-percent', ['fraction', pct]),
         fig: F.hundred(0),
         figDone: F.hundred(pct),
         mode: 'choice', answer: correct,

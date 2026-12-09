@@ -27,6 +27,11 @@
 
   var TIER_LABEL = { 1: '초1', 2: '초2', 3: '초3', 4: '초4', 5: '초5', 6: '초6', 7: '중1 기초' };
 
+  /* a question is redrawn while its signature is in the recent list, so the
+     same numbers do not come back to back (or again after a reload) */
+  var GEN_TRIES = 20;    /* draws before a repeat is allowed at all */
+  var RECENT_MAX = 50;   /* signatures remembered, session and reloads alike */
+
   var K = {
     lvl: function (p) { return 'mq/lvl/' + p; },
     best: function (p) { return 'mq/best/' + p; },
@@ -34,7 +39,8 @@
     statC: function (id) { return 'mq/stat/' + id + '/c'; },
     sess: function (ts) { return 'mq/sess/' + ts; },
     pref: 'mq/pref/tier',
-    open: 'mq/open/tier'
+    open: 'mq/open/tier',
+    recent: 'mq/recent'
   };
 
   function Engine(opts) {
@@ -80,6 +86,24 @@
     } catch (e) { }
     return out;
   };
+
+  /* ---------- recent problem signatures ---------- */
+  Engine.prototype.recentList = function () {
+    var out = [];
+    try {
+      var raw = JSON.parse(this.get(K.recent) || '[]');
+      if (raw && raw.length) out = raw.filter(function (s) { return typeof s === 'string' && s; });
+    } catch (e) { out = []; }
+    return out.slice(-RECENT_MAX);
+  };
+  Engine.prototype.pushRecent = function (sig) {
+    if (!sig) return;
+    var list = this.recentList();
+    list.push(sig);
+    while (list.length > RECENT_MAX) list.shift();
+    this.set(K.recent, JSON.stringify(list));
+  };
+  Engine.prototype.recentSigCount = function () { return this.recentList().length; };
 
   Engine.prototype.ladderOf = function (p) { return this.ladders[p] || []; };
   Engine.prototype.firstOfTier = function (p, tier) {
@@ -260,7 +284,7 @@
     this.play = {
       startTs: now, pauseTotal: 0, paused: false, pausedAt: 0,
       solved: 0, correct: 0, items: [], forcePillar: null, current: null,
-      byPillar: {}, done: false, startTier: tier
+      byPillar: {}, done: false, startTier: tier, sigs: []
     };
     PILLARS.forEach(function (p) { self.play.byPillar[p.id] = { a: 0, c: 0 }; });
     this.play.forcePillar = this.pendingPillar || null;
@@ -285,14 +309,8 @@
     return ids[0];
   };
 
-  Engine.prototype.next = function () {
-    if (!this.play) return null;
-    var forced = this.play.forcePillar;
-    var pillar = (forced && this.isActive(forced)) ? forced : this.pickPillar();
-    this.play.forcePillar = null;
-    var st = this.pstate[pillar];
-    var ladder = this.ladderOf(pillar);
-    var con = ladder[Math.max(0, Math.min(ladder.length - 1, st.pos))];
+  /* one draw of the concept the student is on right now */
+  Engine.prototype.buildProblem = function (pillar, con, st) {
     var pr = con.make(this.rng, st.diff);
     pr.conceptId = con.id;
     pr.conceptName = con.name;
@@ -303,8 +321,39 @@
     pr.pillarName = pm ? pm.name : '';
     pr.pillarEmoji = pm ? pm.emoji : '';
     pr.pos = st.pos;
-    this.play.current = pr;
+    /* concepts name their own variants; anything else falls back to
+       concept + mode + answer so a repeat is still caught */
+    if (!pr.sig) pr.sig = con.id + ':' + (pr.mode || '') + ':' + String(pr.answer);
     return pr;
+  };
+
+  Engine.prototype.next = function () {
+    if (!this.play) return null;
+    var forced = this.play.forcePillar;
+    var pillar = (forced && this.isActive(forced)) ? forced : this.pickPillar();
+    this.play.forcePillar = null;
+    var st = this.pstate[pillar];
+    var ladder = this.ladderOf(pillar);
+    var con = ladder[Math.max(0, Math.min(ladder.length - 1, st.pos))];
+    /* every signature already served: earlier sessions first (they are the
+       oldest), then this session in the order it happened */
+    var sess = this.play.sigs || [];
+    var past = this.recentList().filter(function (s) { return sess.indexOf(s) < 0; });
+    var seen = past.concat(sess);
+    var chosen = null, chosenIdx = Infinity, first = null;
+    for (var t = 0; t < GEN_TRIES; t++) {
+      var cand = this.buildProblem(pillar, con, st);
+      if (!first) first = cand;
+      var idx = seen.indexOf(cand.sig);
+      if (idx < 0) { chosen = cand; break; }     /* never served: use it */
+      /* every variant has been seen: take the one seen longest ago */
+      if (idx < chosenIdx) { chosenIdx = idx; chosen = cand; }
+    }
+    if (!chosen) chosen = first || this.buildProblem(pillar, con, st);
+    this.pushRecent(chosen.sig);
+    if (this.play.sigs) this.play.sigs.push(chosen.sig);
+    this.play.current = chosen;
+    return chosen;
   };
 
   Engine.prototype.answer = function (value, opts) {

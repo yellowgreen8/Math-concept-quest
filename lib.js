@@ -31,6 +31,10 @@
     else hasJong = true;
     return s + (hasJong ? withJong : withoutJong);
   };
+  /* just the particle, for after a number + unit ("9장을", "2개를") */
+  R.josaOf = function (word, withJong, withoutJong) {
+    return R.josa(word, withJong, withoutJong).slice(String(word).length);
+  };
   /* distinct choice list with the correct answer first, shuffled */
   R.choices = function (rng, correct, wrongs) {
     var out = [String(correct)];
@@ -39,6 +43,12 @@
       if (out.indexOf(w) < 0) out.push(w);
     }
     return R.shuffle(rng, out);
+  };
+  /* a compact identity for a generated problem: the concept plus the numbers
+     that make it the same problem when it comes round again.
+     R.sig('n-addsub20', ['add', 8, 5]) → 'n-addsub20:add:8:5' */
+  R.sig = function (cid, parts) {
+    return cid + ':' + (parts || []).map(function (p) { return String(p); }).join(':');
   };
   g.MQ_R = R;
 })(typeof window !== 'undefined' ? window : globalThis);
